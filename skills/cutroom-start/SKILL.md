@@ -76,18 +76,34 @@ Run `cutroom account --json`.
 A command that answers `code: signed_out`, `license` or `must_update` later on is fixed the same way: `cutroom login`,
 or `cutroom update` for `must_update`. Do not work around it.
 
-## 3. Check the machine, link the full skill
+## 3. Initialize the machine BEFORE the first video (pre-flight)
 
-1. `cutroom env` lists what the machine lacks (FFmpeg, Google Chrome or Microsoft Edge, …) with the command to install
-   each (Homebrew on macOS, winget on Windows). Installing system tools changes the user's computer: show the commands
-   and ask first. On Windows, a tool winget just installed is found only by new terminals: run `cutroom env` again in a
-   new shell, or tell the user to open a new agent session if it still says missing.
-2. `cutroom skill install` links the full `cutroom` skill into this agent (Claude Code, Codex, Antigravity).
-3. `cutroom skill status --json` says where it is linked. **Read that `SKILL.md` now and follow it** — it picks the job
-   (remake, smart edit, packaging …) and sends you to the playbook. From here on this starter skill has nothing to add,
-   except the full path of step 1 while this session's PATH is old.
-4. Tell the user it is ready, in one or two lines: the version, that they are signed in, and that `cutroom editor`
-   opens the editor (which updates Cutroom by itself while nothing runs). Then do what they asked for, if anything.
+Do NOT wait until the user's first export or batch run to discover missing FFmpeg, a broken default CLI, or unsynced
+andsee products. Complete these upfront checks right after install & login:
+
+1. **System & FFmpeg 2-pass audio check**: run `cutroom env --fix --json`.
+   - It verifies Node, **FFmpeg (including a live 2-pass `loudnorm + aresample=48000` audio mix test)**, browser
+     (Chrome / Edge), bundled SFX, `uv` (needed for local Whisper ASR / Demucs stems), and `andsee` matrix sync.
+   - If `ffmpeg` or `ffmpeg-loudnorm` fails, show the install/upgrade command (`brew install ffmpeg-full` on macOS,
+     `winget install Gyan.FFmpeg` on Windows), ask permission, install it **now**, and re-run `cutroom env --json`
+     until `ok: true`.
+   - If `uv` is missing, recommend installing it now (`brew install uv` / `winget install astral-sh.uv`) so local ASR
+     and stem separation work without stalling on the user's first video.
+2. **Sync andsee team assets (products / influencers / accounts)**: if signed in, run `cutroom andsee sync` so both
+   the Home page AND the Batch creation modal immediately have the team's products and influencers.
+3. **Live smoke-test local AI CLIs & connect MCP**:
+   - Run `cutroom agents probe --apply --json` — this sends a tiny 1-turn live probe to every installed local CLI
+     (`claude`, `codex`, `antigravity`), catches broken/unsupported models (e.g., Codex model errors or unauthenticated
+     CLIs) upfront, and sets a verified working CLI as the default in `~/.cutroom/ai.json`.
+   - Run `cutroom connect` and `cutroom skill install` to register Cutroom's MCP tools and link the full `cutroom`
+     skill into the working CLI(s).
+4. **Confirm the default image/video generation channel**:
+   - Check `cutroom flow status --json` and `cutroom account --json`.
+   - Tell the user which generation channels are ready (e.g., **Google Flow free pool** vs **andsee credits**) and ask
+     which one they want as default for image/video generation BEFORE running any job.
+5. **Hand over to the full skill**: run `cutroom skill status --json`, **read the linked `SKILL.md` now and follow it**.
+   Tell the user in 2 lines that Cutroom is initialized (version, verified AI CLI, FFmpeg ready, generation channel, and
+   `cutroom editor` opens the UI with the first-run checklist). Then do what they asked for.
 
 ## Rules that hold from the first command
 
